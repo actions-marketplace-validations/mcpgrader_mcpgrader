@@ -9,6 +9,8 @@
 [![cargo](https://img.shields.io/crates/v/mcpgrader?label=cargo)](https://crates.io/crates/mcpgrader)
 [![homebrew](https://img.shields.io/github/v/release/mcpgrader/mcpgrader?label=homebrew&logo=homebrew)](https://github.com/mcpgrader/homebrew-tap)
 [![skill](https://img.shields.io/npm/v/@mcpgrader/skill?label=skill)](https://github.com/mcpgrader/mcpgrader/blob/main/docs/agent-skill.md)
+[![GitHub Action](https://img.shields.io/github/v/release/mcpgrader/mcpgrader?label=GitHub%20Action&logo=githubactions&logoColor=white)](https://github.com/marketplace/actions/mcpgrader)
+[![Bitbucket Pipe](https://img.shields.io/github/v/release/mcpgrader/mcpgrader?label=Bitbucket%20Pipe&logo=bitbucket&logoColor=white)](https://github.com/mcpgrader/mcpgrader/blob/main/docs/bitbucket-pipe.md)
 
 Report cards for MCP servers. One offline binary that grades your
 [Model Context Protocol](https://modelcontextprotocol.io) server A to F on spec
@@ -31,7 +33,7 @@ problems are easy to miss by hand, and mcpgrader points to each one with a fix.
 
 - **Offline, single binary.** No account, no service, no network during grading. Checks are pure functions of what the server advertises, and mcpgrader never calls a tool unless you list fixtures in a config file ([details](https://github.com/mcpgrader/mcpgrader/blob/main/docs/usage.md#measuring-call-latency-opt-in)).
 - **An A to F report card.** Spec conformance, tool quality, security and token cost roll up into one letter, with the findings and fixes behind it.
-- **CI native.** Exit codes, `--fail-under`, markdown, SARIF and JUnit output, a lockfile for changed tools, and a GitHub Action that comments on pull requests.
+- **CI native.** Exit codes, `--fail-under`, markdown, SARIF and JUnit output, a lockfile for changed tools, a GitHub Action and a Bitbucket Pipe that comment on pull requests.
 
 ## Quick start
 
@@ -74,6 +76,30 @@ mcpgrader --fail-under B -- node build/index.js
 For servers behind a login, see [Grading servers behind OAuth/SSO](https://github.com/mcpgrader/mcpgrader/blob/main/docs/oauth-servers.md): mcpgrader waits up to `--timeout` (default 120s) while you log in.
 
 mcpgrader starts the command you give it, reads what the server advertises and grades it. It does not call tools unless you configure fixtures. Every finding comes with a fix.
+
+## Run it in CI
+
+Grade your server on every pull request and fail the build below a grade you choose. Both can post the report as a pull request comment that is updated on each run.
+
+**GitHub Actions.** The [GitHub Action](https://github.com/mcpgrader/mcpgrader/blob/main/docs/github-action.md) ([Marketplace](https://github.com/marketplace/actions/mcpgrader)) also uploads SARIF to code scanning and can save a report card:
+
+```yaml
+- uses: mcpgrader/mcpgrader@v0
+  with:
+    command: node build/index.js   # or url: https://..., or snapshot: path.json
+    fail-under: B
+```
+
+**Bitbucket Pipelines.** The [Bitbucket Pipe](https://github.com/mcpgrader/mcpgrader/blob/main/docs/bitbucket-pipe.md) also shows JUnit results in the Tests tab and a Code Insights report on the pull request:
+
+```yaml
+- pipe: docker://ghcr.io/mcpgrader/mcpgrader-pipe:0
+  variables:
+    COMMAND: "node build/index.js"   # or URL: https://..., or SNAPSHOT: path.json
+    FAIL_UNDER: "B"
+```
+
+Any other CI can run the binary directly: `mcpgrader --fail-under B -- node build/index.js` exits with code 1 below B, and `--report junit=results.xml` or `--report sarif=results.sarif` writes a file your CI can pick up.
 
 ## Grade a CLI (experimental)
 
@@ -164,6 +190,7 @@ not test what a tool does when it runs.
 - [Checks](https://github.com/mcpgrader/mcpgrader/blob/main/docs/checks.md): every rule.
 - [CLI grading](https://github.com/mcpgrader/mcpgrader/blob/main/docs/cli-grading.md): `mcpgrader cli`, the experimental grade for command-line tools.
 - [GitHub Action](https://github.com/mcpgrader/mcpgrader/blob/main/docs/github-action.md): inputs, outputs and examples.
+- [Bitbucket Pipe](https://github.com/mcpgrader/mcpgrader/blob/main/docs/bitbucket-pipe.md): the same for Bitbucket Pipelines, with Code Insights and the Tests tab.
 - [Report cards](https://github.com/mcpgrader/mcpgrader/blob/main/docs/report-cards.md): `--card`, a shareable PNG of a grade, and `mcpgrader card verify`.
 - [Agent skill](https://github.com/mcpgrader/mcpgrader/blob/main/docs/agent-skill.md): the plugin, the fix loop and guardrails.
 - [OAuth/SSO servers](https://github.com/mcpgrader/mcpgrader/blob/main/docs/oauth-servers.md): grading servers behind a browser login through `mcp-remote`.
